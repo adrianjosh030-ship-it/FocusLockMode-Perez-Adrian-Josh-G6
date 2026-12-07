@@ -1,10 +1,15 @@
 {% extends "base.html" %}
+{% block title %}{{ title }} | {{ SYSTEM_NAME }}{% endblock %}
 {% block content %}
-<h2>{{ title }}</h2>
-<form method="post">{% csrf_token %}
-  {{ form.as_p }}
-  <p><a href="{% url 'focus:category_create' %}">+ Add a category</a></p>
-  <button type="submit">Save</button>
-  <a href="{% url 'focus:list' %}">Cancel</a>
-</form>
+<div class="card narrow">
+  <h1>{{ title }}</h1>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<div class="error">{{ error }}</div>{% endfor %}
+    {% include "accounts/_form_fields.html" %}
+    <p><a href="{% url 'focus:category_create' %}">+ Add a category</a></p>
+    <button type="submit" class="btn">Save</button>
+    <a class="btn secondary" href="{% url 'focus:list' %}">Cancel</a>
+  </form>
+</div>
 {% endblock %}

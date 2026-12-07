@@ -29,3 +29,8 @@ th,td{text-align:left;padding:.5rem;border-bottom:1px solid var(--line)}
 dl{display:grid;grid-template-columns:150px 1fr;gap:.4rem 1rem}
 dt{font-weight:600;color:var(--muted)}dd{margin:0}
 .avatar{width:96px;height:96px;border-radius:50%;object-fit:cover}
+.actions{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-top:1rem}
+.badge{display:inline-block;padding:.1rem .6rem;border-radius:999px;font-size:.85rem;border:1px solid var(--line)}
+.badge-active{border-color:var(--ok);color:var(--ok)}
+.badge-completed{border-color:var(--accent);color:var(--accent)}
+.badge-abandoned{border-color:var(--err);color:var(--err)}

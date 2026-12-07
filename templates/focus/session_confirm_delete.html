@@ -1,8 +1,13 @@
 {% extends "base.html" %}
+{% block title %}Delete session | {{ SYSTEM_NAME }}{% endblock %}
 {% block content %}
-<h2>Delete "{{ s.title }}"?</h2>
-<form method="post">{% csrf_token %}
-  <button type="submit">Yes, delete</button>
-  <a href="{% url 'focus:detail' s.pk %}">Cancel</a>
-</form>
+<div class="card narrow">
+  <h1>Delete "{{ s.title }}"?</h1>
+  <p class="muted">This permanently removes the session and cannot be undone.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button type="submit" class="btn">Yes, delete</button>
+    <a class="btn secondary" href="{% url 'focus:detail' s.pk %}">Cancel</a>
+  </form>
+</div>
 {% endblock %}

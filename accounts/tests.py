@@ -68,3 +68,34 @@ class AccountTests(TestCase):
         self.assertEqual(r.status_code, 200)
         self.admin.refresh_from_db()
         self.assertEqual(self.admin.email, "boss@example.com")
+
+
+class AccountHardeningTests(TestCase):
+    def setUp(self):
+        self.student = User.objects.create_user("mia", "mia@example.com", PW)
+
+    def test_pages_require_login(self):
+        for name in ("dashboard", "student_dashboard", "admin_dashboard", "profile", "profile_edit"):
+            r = self.client.get(reverse(f"accounts:{name}"))
+            self.assertEqual(r.status_code, 302, name)
+            self.assertIn(reverse("accounts:login"), r.url, name)
+
+    def test_logout_must_be_post(self):
+        self.client.login(username="mia", password=PW)
+        self.assertEqual(self.client.get(reverse("accounts:logout")).status_code, 405)
+        self.assertEqual(self.client.get(reverse("accounts:profile")).status_code, 200)  # still logged in
+
+    def test_cannot_self_register_as_admin(self):
+        self.client.post(reverse("accounts:register"), {
+            "username": "sneaky", "first_name": "S", "last_name": "N", "email": "s@example.com",
+            "password1": PW, "password2": PW, "role": "admin", "is_superuser": "on"})
+        u = User.objects.get(username="sneaky")
+        self.assertEqual(u.role, User.Role.STUDENT)
+        self.assertFalse(u.is_superuser)
+
+    def test_profile_edit_cannot_change_role(self):
+        self.client.login(username="mia", password=PW)
+        self.client.post(reverse("accounts:profile_edit"), {
+            "first_name": "Mia", "last_name": "L", "email": "mia@example.com", "role": "admin"})
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.role, User.Role.STUDENT)

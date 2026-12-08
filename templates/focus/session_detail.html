@@ -1,17 +1,39 @@
 {% extends "base.html" %}
+{% block title %}{{ s.title }} | {{ SYSTEM_NAME }}{% endblock %}
 {% block content %}
-<h2>{{ s.title }}</h2>
-<p>Student: {{ s.user.username }} | Category: {{ s.category|default:"-" }}</p>
-<p>Planned: {{ s.planned_minutes }} min | Status: {{ s.get_status_display }}</p>
-<p>Started: {{ s.started_at|default:"-" }} | Ended: {{ s.ended_at|default:"-" }}</p>
-<p>{{ s.notes }}</p>
+<div class="card">
+  <h1>{{ s.title }}</h1>
+  <p><span class="badge badge-{{ s.status }}">{{ s.get_status_display }}</span></p>
+  <dl>
+    <dt>Student</dt><dd>{{ s.user.username }}</dd>
+    <dt>Category</dt><dd>{{ s.category|default:"-" }}</dd>
+    <dt>Planned time</dt><dd>{{ s.planned_minutes }} minutes</dd>
+    <dt>Started</dt><dd>{{ s.started_at|default:"-" }}</dd>
+    <dt>Ended</dt><dd>{{ s.ended_at|default:"-" }}</dd>
+    <dt>Notes</dt><dd>{{ s.notes|linebreaksbr|default:"-" }}</dd>
+  </dl>
 
-{% if s.status == "planned" %}
-<form method="post" action="{% url 'focus:start' s.pk %}" style="display:inline">{% csrf_token %}<button>Start focus</button></form>
-<a href="{% url 'focus:update' s.pk %}">Edit</a>
-{% elif s.status == "active" %}
-<form method="post" action="{% url 'focus:finish' s.pk 'complete' %}" style="display:inline">{% csrf_token %}<button>Complete</button></form>
-<form method="post" action="{% url 'focus:finish' s.pk 'abandon' %}" style="display:inline">{% csrf_token %}<button>Abandon</button></form>
-{% endif %}
-<a href="{% url 'focus:delete' s.pk %}">Delete</a> | <a href="{% url 'focus:list' %}">Back</a>
+  <div class="actions">
+    {% if s.status == "planned" and is_owner %}
+      <form method="post" action="{% url 'focus:start' s.pk %}" class="inline">
+        {% csrf_token %}<button type="submit" class="btn">Start focus</button>
+      </form>
+    {% endif %}
+
+    {% if s.status == "active" and is_owner %}
+      <form method="post" action="{% url 'focus:complete' s.pk %}" class="inline">
+        {% csrf_token %}<button type="submit" class="btn">Complete</button>
+      </form>
+      <form method="post" action="{% url 'focus:abandon' s.pk %}" class="inline">
+        {% csrf_token %}<button type="submit" class="btn secondary">Abandon</button>
+      </form>
+    {% endif %}
+
+    {% if not s.is_finished %}
+      <a class="btn secondary" href="{% url 'focus:update' s.pk %}">Edit</a>
+    {% endif %}
+    <a class="btn secondary" href="{% url 'focus:delete' s.pk %}">Delete</a>
+    <a class="btn secondary" href="{% url 'focus:list' %}">Back</a>
+  </div>
+</div>
 {% endblock %}

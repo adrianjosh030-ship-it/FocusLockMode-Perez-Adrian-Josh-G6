@@ -1,20 +1,21 @@
-"""Django settings. Secrets and DB credentials come from the .env file."""
+"""Settings for Focus Lock Mode.
+
+Secrets and database info are read from a .env file (see .env.example).
+If there is no .env file, the project still runs on SQLite for development.
+"""
 import os
 from pathlib import Path
-from urllib.parse import unquote, urlparse
 
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
-SECRET_KEY = os.getenv("SECRET_KEY", "")
-DEBUG = os.getenv("DEBUG", "False").lower() == "true"
-ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
-
-if not SECRET_KEY:
-    raise RuntimeError("SECRET_KEY is not set. Copy .env.example to .env and fill it in.")
-
+# ---------------------------------------------------------------- basics
+SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-secret-key-change-me")
+DEBUG = os.getenv("DEBUG", "True").lower() == "true"
+ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")]
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
 SYSTEM_NAME = os.getenv("SYSTEM_NAME", "Focus Lock Mode")
 
 INSTALLED_APPS = [
@@ -30,6 +31,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -58,37 +60,30 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-# PostgreSQL (local Postgres or Supabase).
-# Easiest: paste Supabase's connection string (Connect > Session pooler) into
-# DATABASE_URL in .env. Otherwise fill in the separate DB_* values.
-_db_url = os.getenv("DATABASE_URL", "").strip()
-if _db_url:
-    _u = urlparse(_db_url)
-    _db = {
-        "NAME": (_u.path or "/postgres").lstrip("/") or "postgres",
-        "USER": unquote(_u.username or ""),
-        "PASSWORD": unquote(_u.password or ""),
-        "HOST": _u.hostname or "localhost",
-        "PORT": str(_u.port or 5432),
+# ---------------------------------------------------------------- database
+# Default is SQLite so the project runs right after `migrate`.
+# Put DB_ENGINE=postgres in .env to use PostgreSQL / Supabase instead.
+if os.getenv("DB_ENGINE", "sqlite").lower() == "postgres":
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.getenv("DB_NAME", "postgres"),
+            "USER": os.getenv("DB_USER", "postgres"),
+            "PASSWORD": os.getenv("DB_PASSWORD", ""),
+            "HOST": os.getenv("DB_HOST", "localhost"),
+            "PORT": os.getenv("DB_PORT", "5432"),
+            "OPTIONS": {"sslmode": os.getenv("DB_SSLMODE", "prefer")},
+        }
     }
 else:
-    _db = {
-        "NAME": os.getenv("DB_NAME", "postgres"),
-        "USER": os.getenv("DB_USER", "postgres"),
-        "PASSWORD": os.getenv("DB_PASSWORD", ""),
-        "HOST": os.getenv("DB_HOST", "localhost"),
-        "PORT": os.getenv("DB_PORT", "5432"),
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
     }
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        **_db,
-        # connect_timeout makes a wrong host fail in 10 seconds instead of hanging
-        "OPTIONS": {"sslmode": os.getenv("DB_SSLMODE", "require" if _db_url else "prefer"), "connect_timeout": 10},
-    }
-}
-
+# ---------------------------------------------------------------- auth
 AUTH_USER_MODEL = "accounts.User"
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -102,6 +97,7 @@ LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "accounts:dashboard"
 LOGOUT_REDIRECT_URL = "accounts:login"
 
+# ---------------------------------------------------------------- language, time, files
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "Asia/Manila"
 USE_I18N = True
@@ -111,7 +107,28 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
+
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# ---------------------------------------------------------------- security (PD3)
+X_FRAME_OPTIONS = "DENY"
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SESSION_COOKIE_HTTPONLY = True
+DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024  # reject request bodies bigger than 5 MB
+
+# Render serves the site behind a proxy; this lets Django know the request was HTTPS.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# Turn this on (HTTPS_ONLY=True in .env) only when the site is served over HTTPS.
+# On http://localhost it must stay off or login will not work.
+if os.getenv("HTTPS_ONLY", "False") == "True":
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = True

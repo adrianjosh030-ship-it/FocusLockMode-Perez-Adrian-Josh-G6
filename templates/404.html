@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Page not found | {{ SYSTEM_NAME }}{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Page not found</h1>
+  <p class="muted">Error 404. The page or record you asked for doesn't exist, or you don't have access to it.</p>
+  <a class="btn" href="{% url 'home' %}">Go back home</a>
+</div>
+{% endblock %}

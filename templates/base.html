@@ -36,5 +36,16 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
+  <script>
+    // Prevent duplicate submissions: disable submit buttons once a form is sent.
+    document.addEventListener("submit", function (e) {
+      var btns = e.target.querySelectorAll("button[type=submit], button:not([type])");
+      btns.forEach(function (b) { setTimeout(function () { b.disabled = true; }, 0); });
+    });
+    // Re-enable if the user comes back with the Back button.
+    window.addEventListener("pageshow", function (e) {
+      if (e.persisted) { document.querySelectorAll("button[disabled]").forEach(function (b) { b.disabled = false; }); }
+    });
+  </script>
 </body>
 </html>
